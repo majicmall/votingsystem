@@ -86,6 +86,33 @@ def approve_category_request(req):
     if req.status != NominationCategoryRequest.STATUS_PENDING:
         return req.source_nominee
 
+    source_membership = (
+        AssociationMembership.objects.select_for_update()
+        .filter(
+            user=req.requester,
+            nominee=req.source_nominee,
+        )
+        .first()
+    )
+
+    # Gateway-dependent requests require current authorization.
+    # Preserve the existing independently approved workflow.
+    if (
+        source_membership
+        and source_membership.requires_gateway_authorization
+    ):
+        from django.core.exceptions import ValidationError
+
+        if not source_membership.has_management_access:
+            raise ValidationError(
+                "Nominee authorization requires renewed review."
+            )
+
+        raise ValidationError(
+            "Gateway category access requires separate "
+            "identity authorization for the target nomination."
+        )
+
     approved_nominee = clone_nominee_into_category(req.source_nominee, req.target_category)
 
     AssociationMembership.objects.update_or_create(

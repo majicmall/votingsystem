@@ -598,7 +598,53 @@ class Nominee(models.Model):
         )
 
 
-    def send_approval_notice(self, user=None, temporary_password=None):
+    def send_approval_notice(
+        self, user=None, temporary_password=None
+    ):
+        """
+        Coordinate legacy approval delivery with Gateway delivery.
+        """
+        with transaction.atomic():
+            current = (
+                type(self).objects.select_for_update()
+                .get(pk=self.pk)
+            )
+
+            if current.approval_notice_sent_at:
+                return None
+
+            if NomineeLetterDelivery.objects.filter(
+                verification__nominee_id=current.pk,
+                status__in=[
+                    "attempting",
+                    "uncertain",
+                    "accepted",
+                ],
+            ).exists():
+                return None
+
+            # Do not bypass pending Gateway account setup.
+            if AssociationMembership.objects.filter(
+                nominee_id=current.pk,
+                requires_gateway_authorization=True,
+            ).exists():
+                return None
+
+            # Preserve the existing approval implementation.
+            result = current._send_existing_approval_notice(
+                user=user,
+                temporary_password=temporary_password,
+            )
+
+            self.approval_notice_sent_at = (
+                current.approval_notice_sent_at
+            )
+
+            return result
+
+    def _send_existing_approval_notice(
+        self, user=None, temporary_password=None
+    ):
         """
         Create/connect the nominee's association account, set a real temporary
         password when needed, and send the polished approval email.

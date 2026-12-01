@@ -553,8 +553,24 @@ class AssociationMembershipAdmin(admin.ModelAdmin):
     def approve_access(self, request, queryset):
         from django.utils import timezone
 
-        queryset.update(is_active=True, activated_at=timezone.now())
-        self.message_user(request, f"Approved {queryset.count()} access request(s).")
+        if request.user.is_superuser:
+            approved = queryset.update(
+                is_active=True,
+                activated_at=timezone.now(),
+                requires_gateway_authorization=False,
+            )
+        else:
+            approved = queryset.filter(
+                requires_gateway_authorization=False,
+            ).update(
+                is_active=True,
+                activated_at=timezone.now(),
+            )
+
+        self.message_user(
+            request,
+            f"Approved {approved} access request(s)."
+        )
 
 
 @admin.register(NominationCategoryRequest)

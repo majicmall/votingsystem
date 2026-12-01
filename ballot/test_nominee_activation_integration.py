@@ -568,3 +568,60 @@ class NomineeActivationIntegrationTests(TransactionTestCase):
         self.assertTrue(
             _user_can_manage_nominee(user, self.nominee)
         )
+
+
+    def test_legacy_notice_duplicate_guard(self):
+        from unittest.mock import patch
+        from django.utils import timezone
+        from .models import Nominee
+
+        stale = Nominee.objects.get(pk=self.nominee.pk)
+
+        Nominee.objects.filter(
+            pk=self.nominee.pk
+        ).update(
+            approval_notice_sent_at=timezone.now()
+        )
+
+        with patch.object(
+            Nominee,
+            "_send_existing_approval_notice",
+        ) as original:
+            result = stale.send_approval_notice()
+
+        self.assertIsNone(result)
+        original.assert_not_called()
+
+
+    def test_legacy_notice_normal_path_preserved(self):
+        from unittest.mock import patch
+        from .models import Nominee
+
+        with patch.object(
+            Nominee,
+            "_send_existing_approval_notice",
+            return_value="legacy-result",
+        ) as original:
+            result = self.nominee.send_approval_notice()
+
+        self.assertEqual(result, "legacy-result")
+        original.assert_called_once_with(
+            user=None,
+            temporary_password=None,
+        )
+
+
+    def test_legacy_notice_cannot_bypass_gateway(self):
+        from unittest.mock import patch
+        from .models import Nominee
+
+        self.complete_authorization()
+
+        with patch.object(
+            Nominee,
+            "_send_existing_approval_notice",
+        ) as original:
+            result = self.nominee.send_approval_notice()
+
+        self.assertIsNone(result)
+        original.assert_not_called()
