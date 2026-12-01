@@ -140,11 +140,14 @@ def _user_can_manage_nominee(user, nominee):
         return False
     if user.is_staff:
         return True
-    return AssociationMembership.objects.filter(
+    membership = AssociationMembership.objects.filter(
         user=user,
         nominee=nominee,
         is_active=True,
-    ).exists()
+    ).first()
+    return bool(
+        membership and membership.has_management_access
+    )
 
 
 def _send_vote_confirmation(email, saved_votes):
@@ -603,7 +606,7 @@ def association_join(request):
             defaults={"is_active": False},
         )
 
-        if membership.is_active:
+        if membership.has_management_access:
             messages.success(request, "You already have access to manage this nominee.")
         elif created:
             messages.success(request, "Request submitted. Staff can approve it in admin.")
@@ -646,8 +649,13 @@ def association_dashboard(request):
         .order_by("nominee__name")
     )
 
-    active_memberships = [m for m in memberships if m.is_active]
-    pending_memberships = [m for m in memberships if not m.is_active]
+    active_memberships = []
+    pending_memberships = []
+    for membership in memberships:
+        if membership.has_management_access:
+            active_memberships.append(membership)
+        else:
+            pending_memberships.append(membership)
 
     return render(
         request,

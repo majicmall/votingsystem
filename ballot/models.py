@@ -965,6 +965,26 @@ class AssociationMembership(models.Model):
     )
     is_active = models.BooleanField(default=False)
 
+    requires_gateway_authorization = models.BooleanField(
+        default=False,
+        editable=False,
+    )
+
+    @property
+    def has_management_access(self):
+        if not self.is_active:
+            return False
+        if not self.requires_gateway_authorization:
+            return True
+        return any(
+            record.is_management_authorized
+            for record in NomineeContactVerification.objects.filter(
+                user_id=self.user_id,
+                nominee_id=self.nominee_id,
+                authorization_status='approved',
+            )
+        )
+
     created_at = models.DateTimeField(auto_now_add=True)
     activated_at = models.DateTimeField(blank=True, null=True)
 

@@ -174,15 +174,20 @@ def authorize_verified_nominee(
         .get_or_create(
             user=user,
             nominee=nominee,
-            defaults={"is_active": True},
+            defaults={
+                "is_active": True,
+                "requires_gateway_authorization": True,
+            },
         )
     )
 
     if not membership.is_active:
         membership.is_active = True
+        membership.requires_gateway_authorization = True
         membership.save(update_fields=[
             "is_active",
             "activated_at",
+            "requires_gateway_authorization",
         ])
 
     return {

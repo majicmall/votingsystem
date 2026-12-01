@@ -518,3 +518,53 @@ class NomineeActivationIntegrationTests(TransactionTestCase):
         self.assertEqual(
             response.status_code, 200
         )
+
+
+    def test_gateway_membership_invalidation(self):
+        from .models import AssociationMembership
+        from .nominee_verification import invalidate_verification
+        from .views import _user_can_manage_nominee
+
+        user = self.complete_authorization()
+
+        membership = AssociationMembership.objects.get(
+            user=user,
+            nominee=self.nominee,
+        )
+
+        self.assertTrue(
+            membership.requires_gateway_authorization
+        )
+        self.assertTrue(
+            _user_can_manage_nominee(user, self.nominee)
+        )
+
+        invalidate_verification(self.record.pk)
+
+        membership.refresh_from_db()
+
+        self.assertFalse(membership.has_management_access)
+        self.assertFalse(
+            _user_can_manage_nominee(user, self.nominee)
+        )
+
+
+    def test_legacy_membership_survives_invalidation(self):
+        from .models import AssociationMembership
+        from .nominee_verification import invalidate_verification
+        from .views import _user_can_manage_nominee
+
+        user = self.complete_authorization()
+
+        # Simulate independently established legacy access
+        # inside the isolated test database only.
+        AssociationMembership.objects.filter(
+            user=user,
+            nominee=self.nominee,
+        ).update(requires_gateway_authorization=False)
+
+        invalidate_verification(self.record.pk)
+
+        self.assertTrue(
+            _user_can_manage_nominee(user, self.nominee)
+        )
