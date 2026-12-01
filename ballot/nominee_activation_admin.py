@@ -267,6 +267,7 @@ class NomineeAuthorizationAdmin(admin.ModelAdmin):
                     result = dispatch_authorized_nomination_letter(
                         verification_id=record.pk,
                         reviewer=request.user,
+                        expected_revision=revision,
                     )
 
                 except ValidationError as exc:

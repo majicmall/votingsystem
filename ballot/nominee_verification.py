@@ -55,6 +55,11 @@ def issue_verification_token(verification_id):
         .get(pk=verification_id)
     )
 
+    if record.authorization_status != "pending":
+        raise ValidationError(
+            "Only pending requests may receive verification tokens."
+        )
+
     validate_email(record.email)
 
     if record.email_verified_at is not None:
@@ -97,7 +102,7 @@ def redeem_verification_token(verification_id, token):
         .first()
     )
 
-    if record is None:
+    if record is None or record.authorization_status != "pending":
         return False
 
     now = timezone.now()
@@ -110,6 +115,7 @@ def redeem_verification_token(verification_id, token):
         email=record.email,
         contact_role=record.contact_role,
         verification_token_hash=digest,
+        authorization_status="pending",
         security_revision=record.security_revision,
         verification_token_used_at__isnull=True,
         verification_token_expires_at__gt=now,

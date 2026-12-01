@@ -26,6 +26,7 @@ def dispatch_authorized_nomination_letter(
     *,
     verification_id,
     reviewer,
+    expected_revision=None,
 ):
     require_authorization_reviewer(reviewer)
 
@@ -52,6 +53,14 @@ def dispatch_authorized_nomination_letter(
             .select_for_update()
             .get(pk=verification_id)
         )
+
+        if (
+            expected_revision is not None
+            and record.security_revision != expected_revision
+        ):
+            raise ValidationError(
+                "Request changed. Refresh and review again."
+            )
 
         nominee = (
             Nominee.objects.select_for_update()
