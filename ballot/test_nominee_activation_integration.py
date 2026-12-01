@@ -625,3 +625,167 @@ class NomineeActivationIntegrationTests(TransactionTestCase):
 
         self.assertIsNone(result)
         original.assert_not_called()
+
+
+    def test_multiple_categories_share_one_account(self):
+        from django.contrib.auth import get_user_model
+        from .models import (
+            Category,
+            Nominee,
+            NomineeContactVerification,
+            AssociationMembership,
+        )
+
+        user = self.complete_authorization()
+
+        user.set_password("TestOnlyExistingPassword2026!")
+        user.save(update_fields=["password"])
+
+        original_password = user.password
+
+        original_nominee = self.nominee
+        original_record = self.record
+
+        second_category = Category.objects.create(
+            name="Second Integration Category",
+            slug="second-integration-category",
+        )
+
+        second_nominee = Nominee.objects.create(
+            name=original_nominee.name,
+            category=second_category,
+            campaign=self.campaign,
+            approval_status="approved",
+            is_active=True,
+        )
+
+        second_record = (
+            NomineeContactVerification.objects.create(
+                nominee=second_nominee,
+                email=self.email,
+            )
+        )
+
+        self.assertFalse(
+            AssociationMembership.objects.filter(
+                user=user,
+                nominee=second_nominee,
+            ).exists()
+        )
+
+        self.nominee = second_nominee
+        self.record = second_record
+
+        second_user = self.complete_authorization()
+
+        self.assertEqual(second_user.pk, user.pk)
+
+        user.refresh_from_db()
+
+        self.assertEqual(user.password, original_password)
+
+        self.assertEqual(
+            get_user_model().objects.filter(
+                email__iexact=self.email,
+            ).count(),
+            1,
+        )
+
+        memberships = AssociationMembership.objects.filter(
+            user=user,
+            nominee_id__in=[
+                original_nominee.pk,
+                second_nominee.pk,
+            ],
+        )
+
+        self.assertEqual(memberships.count(), 2)
+
+        self.assertTrue(
+            all(
+                membership.has_management_access
+                for membership in memberships
+            )
+        )
+
+        original_record.refresh_from_db()
+
+        self.assertTrue(
+            original_record.is_management_authorized
+        )
+
+
+    def test_concurrent_letter_delivery(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        from unittest.mock import patch
+        from django.db import connection, connections
+        from django.contrib.auth import get_user_model
+        from .models import NomineeLetterDelivery
+        from .nominee_letter_dispatch import (
+            dispatch_authorized_nomination_letter,
+        )
+
+        if connection.vendor != "postgresql":
+            self.skipTest("PostgreSQL row locking required.")
+
+        self.complete_authorization()
+
+        verification_id = self.record.pk
+        reviewer_id = self.reviewer.pk
+
+        barrier = Barrier(2)
+
+        def worker():
+            try:
+                reviewer = get_user_model().objects.get(
+                    pk=reviewer_id
+                )
+
+                barrier.wait(timeout=10)
+
+                try:
+                    return dispatch_authorized_nomination_letter(
+                        verification_id=verification_id,
+                        reviewer=reviewer,
+                    )
+                except Exception as exc:
+                    return exc
+            finally:
+                connections.close_all()
+
+        with patch(
+            "ballot.nominee_letter_dispatch.send_nominee_approved_email"
+        ) as sender:
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                first = executor.submit(worker)
+                second = executor.submit(worker)
+
+                results = [
+                    first.result(timeout=30),
+                    second.result(timeout=30),
+                ]
+
+            self.assertEqual(
+                sender.call_count,
+                1,
+                msg=str(results),
+            )
+
+        deliveries = NomineeLetterDelivery.objects.filter(
+            verification_id=verification_id,
+            purpose="nomination",
+        )
+
+        self.assertEqual(deliveries.count(), 1)
+
+        self.assertEqual(
+            deliveries.get().status,
+            "accepted",
+        )
+
+        self.nominee.refresh_from_db()
+
+        self.assertIsNotNone(
+            self.nominee.approval_notice_sent_at
+        )

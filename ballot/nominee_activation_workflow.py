@@ -124,12 +124,11 @@ def process_activation_submission(
         .order_by("pk")
     )
 
-    if candidates.filter(
-        email_verified_at__isnull=False
-    ).exists():
-        return
-
-    record = candidates.first()
+    # Continue with the next unverified nomination.
+    # Matching names never grant management authorization.
+    record = candidates.filter(
+        email_verified_at__isnull=True,
+    ).first()
 
     if record is None:
         return
