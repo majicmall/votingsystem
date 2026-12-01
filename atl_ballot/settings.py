@@ -82,6 +82,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "ballot.nominee_outreach_middleware.OutreachAccountRestrictionMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "axes.middleware.AxesMiddleware",
@@ -367,3 +368,15 @@ STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
 NOMINATION_TURNSTILE_ENABLED = os.getenv("NOMINATION_TURNSTILE_ENABLED", "false").lower() == "true"
 NOMINATION_TURNSTILE_SITE_KEY = os.getenv("NOMINATION_TURNSTILE_SITE_KEY", "")
 NOMINATION_TURNSTILE_SECRET_KEY = os.getenv("NOMINATION_TURNSTILE_SECRET_KEY", "")
+
+
+# Nominee Activation Gateway.
+# Disabled until production validation is complete.
+# Disabled unless explicitly enabled by deployment configuration.
+import os as _activation_os
+
+NOMINEE_ACTIVATION_ENABLED = (
+    _activation_os.environ.get(
+        "NOMINEE_ACTIVATION_ENABLED", "false"
+    ).strip().lower() == "true"
+)

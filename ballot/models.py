@@ -987,6 +987,295 @@ class AssociationMembership(models.Model):
         super().save(*args, **kwargs)
 
 
+
+# ---------------------------------------------------------------------
+# NAC-001: Nominee Activation Center
+# Contact verification and management authorization
+# ---------------------------------------------------------------------
+
+class NomineeContactVerification(models.Model):
+
+    class ContactRole(models.TextChoices):
+        UNVERIFIED = "unverified", "Unverified Contact"
+        NOMINEE = "nominee", "Nominee"
+        MANAGER = "manager", "Manager"
+        AGENT = "agent", "Agent"
+        REPRESENTATIVE = "representative", "Authorized Representative"
+        NOMINATOR = "nominator", "Nominator"
+
+    class AuthorizationStatus(models.TextChoices):
+        PENDING = "pending", "Pending Review"
+        APPROVED = "approved", "Authorized"
+        DENIED = "denied", "Denied"
+        REVOKED = "revoked", "Revoked"
+
+    nominee = models.ForeignKey(
+        Nominee,
+        on_delete=models.CASCADE,
+        related_name="contact_verifications",
+    )
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="nominee_contact_verifications",
+    )
+
+    email = models.EmailField()
+
+    contact_role = models.CharField(
+        max_length=24,
+        choices=ContactRole.choices,
+        default=ContactRole.UNVERIFIED,
+    )
+
+    email_verified_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+    )
+
+    verification_token_hash = models.CharField(
+        max_length=64,
+        blank=True,
+        default="",
+        editable=False,
+    )
+
+    verification_token_issued_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+    )
+
+    verification_token_expires_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+    )
+
+    verification_token_used_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+    )
+
+    authorization_status = models.CharField(
+        max_length=16,
+        choices=AuthorizationStatus.choices,
+        default=AuthorizationStatus.PENDING,
+    )
+
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="nominee_authorization_reviews",
+    )
+
+    reviewed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    review_notes = models.TextField(
+        blank=True,
+        default="",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    security_revision = models.PositiveBigIntegerField(
+        default=0,
+        editable=False,
+    )
+
+    class Meta:
+        verbose_name = "Nominee Contact Verification"
+        verbose_name_plural = "Nominee Contact Verifications"
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["nominee", "email"],
+                name="unique_nominee_verification_email",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=["authorization_status", "created_at"],
+                name="nac_auth_created_idx",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.nominee.name} - {self.get_contact_role_display()}"
+
+    @property
+    def is_email_verified(self):
+        return self.email_verified_at is not None
+
+    def _has_matching_active_account(self):
+        if not self.user_id:
+            return False
+
+        account = (
+            get_user_model().objects
+            .filter(pk=self.user_id, is_active=True)
+            .values("email")
+            .first()
+        )
+
+        if account is None:
+            return False
+
+        account_email = (
+            account["email"] or ""
+        ).strip().lower()
+
+        verified_email = (
+            self.email or ""
+        ).strip().lower()
+
+        return bool(
+            verified_email
+            and account_email == verified_email
+        )
+
+    @property
+    def is_management_authorized(self):
+        if self._state.adding or not self.pk:
+            return False
+
+        current = type(self).objects.filter(
+            pk=self.pk
+        ).first()
+
+        if current is None:
+            return False
+
+        if (
+            current.user_id != self.user_id
+            or current.nominee_id != self.nominee_id
+            or current.email != self.email
+            or current.contact_role != self.contact_role
+        ):
+            return False
+
+        return current._evaluate_management_authorization()
+
+    def _evaluate_management_authorization(self):
+        return (
+            self._has_matching_active_account()
+            and self.is_email_verified
+            and self.authorization_status
+            == self.AuthorizationStatus.APPROVED
+            and self.contact_role in {
+                self.ContactRole.NOMINEE,
+                self.ContactRole.MANAGER,
+                self.ContactRole.AGENT,
+                self.ContactRole.REPRESENTATIVE,
+            }
+            and self.reviewed_by_id is not None
+            and self.reviewed_at is not None
+        )
+
+    def save(self, *args, **kwargs):
+        self.email = (self.email or "").strip().lower()
+
+        protected_fields = {
+            "email": "email",
+            "user": "user_id",
+            "nominee": "nominee_id",
+            "contact_role": "contact_role",
+        }
+
+        update_fields = kwargs.get("update_fields")
+
+        with transaction.atomic():
+            previous = None
+
+            if not self._state.adding:
+                previous = (
+                    type(self).objects
+                    .select_for_update()
+                    .filter(pk=self.pk)
+                    .first()
+                )
+
+            if not self._state.adding:
+                if previous is None:
+                    raise ValidationError(
+                        "Verification record no longer exists."
+                    )
+
+                if (
+                    self.security_revision
+                    != previous.security_revision
+                ):
+                    raise ValidationError(
+                        "Stale verification record. "
+                        "Refresh before saving."
+                    )
+
+            changed = False
+
+            if previous is not None:
+                for field, attribute in protected_fields.items():
+                    if (
+                        update_fields is not None
+                        and field not in update_fields
+                        and attribute not in update_fields
+                    ):
+                        continue
+
+                    if getattr(previous, attribute) != getattr(
+                        self, attribute
+                    ):
+                        changed = True
+                        break
+
+            if changed:
+                reset_fields = {
+                    "email_verified_at": None,
+                    "verification_token_hash": "",
+                    "verification_token_issued_at": None,
+                    "verification_token_expires_at": None,
+                    "verification_token_used_at": None,
+                    "authorization_status": (
+                        self.AuthorizationStatus.PENDING
+                    ),
+                    "reviewed_by": None,
+                    "reviewed_at": None,
+                }
+
+                for field, value in reset_fields.items():
+                    setattr(self, field, value)
+
+                if update_fields is not None:
+                    kwargs["update_fields"] = (
+                        set(update_fields)
+                        | set(reset_fields)
+                        | {"updated_at"}
+                    )
+
+            if previous is not None:
+                self.security_revision = (
+                    previous.security_revision + 1
+                )
+
+                if update_fields is not None:
+                    kwargs["update_fields"] = (
+                        set(kwargs.get("update_fields", update_fields))
+                        | {"security_revision"}
+                    )
+
+            super().save(*args, **kwargs)
+
+
 class NominationCategoryRequest(models.Model):
     STATUS_PENDING = "pending"
     STATUS_APPROVED = "approved"
@@ -6331,3 +6620,173 @@ def record_advertising_appearance_play(
             "slot_count": expected_slot_count,
             "reservations": reservations,
         }
+
+
+class NomineeActivationRateLimit(models.Model):
+    key = models.CharField(max_length=64, unique=True)
+    window_started_at = models.DateTimeField()
+    attempts = models.PositiveIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [
+            models.Index(
+                fields=["updated_at"],
+                name="nac_rate_updated_idx",
+            ),
+        ]
+
+# ---------------------------------------------------------------------
+# Awards Patrol Outreach Center
+# ---------------------------------------------------------------------
+
+class NomineeOutreachActivity(models.Model):
+
+    class Channel(models.TextChoices):
+        FACEBOOK = "facebook", "Facebook / Messenger"
+        INSTAGRAM = "instagram", "Instagram"
+        LINKEDIN = "linkedin", "LinkedIn"
+        EMAIL = "email", "Email"
+        WEBSITE = "website", "Website"
+        PHONE = "phone", "Phone"
+        IN_PERSON = "in_person", "In Person"
+        OTHER = "other", "Other"
+
+    class Status(models.TextChoices):
+        CONTACTED = "contacted", "Contacted"
+        RESPONDED = "responded", "Responded"
+        FOLLOW_UP = "follow_up", "Follow-Up Required"
+        UNREACHABLE = "unreachable", "Unable to Reach"
+
+    nominee = models.ForeignKey(
+        Nominee,
+        on_delete=models.CASCADE,
+        related_name="outreach_activities",
+    )
+
+    contacted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="nominee_outreach_activities",
+    )
+
+    channel = models.CharField(
+        max_length=24,
+        choices=Channel.choices,
+    )
+
+    status = models.CharField(
+        max_length=24,
+        choices=Status.choices,
+        default=Status.CONTACTED,
+    )
+
+    notes = models.TextField(
+        blank=True,
+        default="",
+        max_length=2000,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(
+                fields=["nominee", "created_at"],
+                name="nac_outreach_nominee_idx",
+            ),
+            models.Index(
+                fields=["contacted_by", "created_at"],
+                name="nac_outreach_member_idx",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.nominee.name} - "
+            f"{self.get_status_display()}"
+        )
+
+
+class NomineeLetterDelivery(models.Model):
+    """
+    Persistent delivery tracking for authorized
+    nominee activation communications.
+
+    Does not replace the existing approval notice system.
+    """
+
+    class Status(models.TextChoices):
+        ATTEMPTING = "attempting", "Delivery Attempt Started"
+        ACCEPTED = "accepted", "SMTP Accepted"
+        UNCERTAIN = "uncertain", "Delivery Requires Review"
+
+    class Purpose(models.TextChoices):
+        NOMINATION = "nomination", "Official Nomination Letter"
+        PASSWORD_SETUP = "password_setup", "Initial Password Setup"
+
+    verification = models.ForeignKey(
+        "NomineeContactVerification",
+        on_delete=models.CASCADE,
+        related_name="letter_deliveries",
+    )
+
+    authorization_revision = models.PositiveBigIntegerField()
+
+    purpose = models.CharField(
+        max_length=24,
+        choices=Purpose.choices,
+        default=Purpose.NOMINATION,
+    )
+
+    status = models.CharField(
+        max_length=16,
+        choices=Status.choices,
+        default=Status.ATTEMPTING,
+        db_index=True,
+    )
+
+    recipient_email = models.EmailField()
+
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="requested_nominee_letters",
+    )
+
+    attempted_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    accepted_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True,
+    )
+
+    class Meta:
+        ordering = ["-attempted_at"]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=[
+                    "verification",
+                    "authorization_revision",
+                    "purpose",
+                ],
+                name="unique_nac_letter_delivery",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"Nominee letter {self.pk}: "
+            f"{self.purpose} - {self.status}"
+        )

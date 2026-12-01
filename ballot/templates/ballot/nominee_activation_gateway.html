@@ -1,0 +1,187 @@
+{% extends "ballot/base.html" %}
+
+{% block title %}Nominee Activation | ATL's Hottest{% endblock %}
+
+{% block content %}
+<style>
+.nac-gateway {
+    max-width: 680px;
+    margin: 28px auto;
+    padding: 26px;
+    border: 1px solid #c9a227;
+    border-radius: 18px;
+    background: linear-gradient(145deg, #171717, #080808);
+    color: #fff;
+    box-shadow: 0 0 24px rgba(201,162,39,.15);
+}
+.nac-gateway h1,
+.nac-gateway h2 {
+    color: #e8c65b;
+}
+.nac-gateway .nac-heading {
+    text-align: center;
+}
+.nac-gateway .nac-eyebrow {
+    color: #e8c65b;
+    font-weight: bold;
+    letter-spacing: 2px;
+}
+.nac-gateway label {
+    display: block;
+    margin: 18px 0 8px;
+    font-weight: bold;
+}
+.nac-gateway input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #806c36;
+    border-radius: 8px;
+    background: #222;
+    color: #fff;
+    font-size: 16px;
+}
+.nac-gateway .nac-submit {
+    width: 100%;
+    margin-top: 24px;
+    padding: 15px;
+    border: 0;
+    border-radius: 8px;
+    background: linear-gradient(135deg,#f4dc83,#b68b24);
+    color: #111;
+    font-weight: bold;
+    font-size: 16px;
+    cursor: pointer;
+}
+.nac-gateway .nac-info {
+    margin-top: 24px;
+    padding: 16px;
+    border: 1px solid #51472b;
+    border-radius: 10px;
+    background: #161616;
+}
+.nac-gateway a {
+    color: #e8c65b;
+}
+.nac-gateway .errorlist {
+    color: #ff9999;
+}
+.nac-gateway .nac-preview {
+    padding: 12px;
+    border: 1px solid #c9a227;
+    border-radius: 8px;
+    color: #e8c65b;
+}
+@media(max-width: 600px) {
+    .nac-gateway {
+        margin: 14px 8px;
+        padding: 18px;
+    }
+}
+</style>
+
+<section class="nac-gateway">
+    <div class="nac-heading">
+        <p class="nac-eyebrow">ATL'S HOTTEST AWARDS 2026</p>
+        <h1>Congratulations!</h1>
+        <h2>Nominee Activation Gateway</h2>
+        <p>
+            Your journey as an official ATL's Hottest nominee
+            starts here.
+        </p>
+    </div>
+
+    {% if not activation_enabled %}
+<p class="nac-preview">
+        Development preview: activation submissions are not
+        currently being saved or processed.
+    </p>
+    {% endif %}
+
+    <p>
+        Enter your nominee name exactly as it appears on the
+        official ATL's Hottest ballot and provide your email
+        address to begin your activation process.
+    </p>
+
+
+    {% if activation_submitted %}
+        <div class="nac-info" role="status">
+            <h2>Activation Request Received</h2>
+
+            <p>
+                If your information matches an eligible
+                nomination and verification is available,
+                you will receive an email with further
+                instructions.
+            </p>
+
+            <p>
+                Please check your inbox and spam folder.
+                Allow time for delivery before submitting
+                again.
+            </p>
+
+            <p>
+                Existing account access and passwords
+                remain unchanged.
+            </p>
+        </div>
+    {% endif %}
+
+    {% if activation_preview %}
+        <p role="status">
+            Your form passed validation. Activation processing
+            is not yet available. No information was saved.
+        </p>
+    {% endif %}
+
+    <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        {{ form.nominee_name.label_tag }}
+        {{ form.nominee_name }}
+        {{ form.nominee_name.errors }}
+
+        {{ form.email.label_tag }}
+        {{ form.email }}
+        {{ form.email.errors }}
+
+        <button class="nac-submit" type="submit">
+            Begin Nominee Activation
+        </button>
+    </form>
+
+    <div class="nac-info">
+        <h3>What happens next?</h3>
+        <p>
+            Your email address and nominee identity will be
+            verified before new profile management access
+            is authorized.
+        </p>
+        <p>
+            Once authorized, you can receive your Official
+            ATL's Hottest Nomination Letter and access your
+            Public Professional Profile on ATL's Hottest App.
+        </p>
+    </div>
+
+    <div class="nac-info">
+        <h3>Already have an account?</h3>
+        <p>Your existing account remains valid.</p>
+        <p>
+            <a href="{% url 'login' %}">Sign In</a>
+            &nbsp; | &nbsp;
+            <a href="{% url 'password_reset' %}">
+                Forgot Password?
+            </a>
+        </p>
+    </div>
+
+    <div class="nac-heading" style="margin-top:28px;">
+        <h2>TURN UP THE HEAT!</h2>
+        <p>ATL's Hottest Awards Association</p>
+    </div>
+</section>
+{% endblock %}

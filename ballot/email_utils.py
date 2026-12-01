@@ -113,6 +113,8 @@ def send_nominee_approved_email(
     account_created: bool = False,
     categories: Iterable | None = None,
     password_reset_url: str | None = None,
+    initial_password_setup: bool = False,
+    delivery_timeout: int | None = None,
 ) -> None:
     """
     Send the official nominee approval email.
@@ -148,7 +150,53 @@ def send_nominee_approved_email(
     password_block_text = ""
     password_block_html = ""
 
-    if temporary_password:
+    if initial_password_setup:
+        password_block_text = f"""
+
+INITIAL ACCOUNT SETUP:
+
+Your nominee account is ready for password setup.
+
+Before signing in, create your personal password
+using the secure link below:
+
+{password_reset_url}
+
+This link is temporary and can only be used
+to establish your initial password.
+
+Once your password is established, sign in
+using the username provided in this letter.
+
+Never share your password or setup link.
+"""
+
+        password_block_html = f"""
+          <div style="margin:22px 0 0;padding:18px;border:1px solid rgba(255,215,106,0.45);border-radius:16px;background:rgba(255,215,106,0.08);">
+            <p style="margin:0 0 8px;color:#ffd76a;font-weight:bold;">
+              INITIAL ACCOUNT SETUP
+            </p>
+            <p style="color:#ffffff;line-height:1.6;">
+              Your nominee account is ready for password setup.
+              Before signing in, create your personal password
+              using the secure button below.
+            </p>
+            <p style="margin:18px 0;">
+              <a href="{escape(password_reset_url)}"
+                 style="display:inline-block;padding:14px 22px;background:#ffd76a;color:#170006;border-radius:999px;text-decoration:none;font-weight:bold;">
+                Create My Personal Password
+              </a>
+            </p>
+            <p style="color:#e8d7a1;font-size:14px;line-height:1.5;">
+              This temporary link is for initial password setup.
+              Once your password is established, sign in using
+              the username provided in this letter.
+              Never share your password or setup link.
+            </p>
+          </div>
+        """
+
+    elif temporary_password:
         password_block_text = f"""
 
 TEMPORARY PASSWORD:
@@ -221,7 +269,28 @@ Nominee profile:
 
     subject = "Congratulations — You’re Nominated for ATL’s Hottest Awards"
 
-    if account_created:
+    if initial_password_setup:
+        approval_text = (
+            "Your nomination has been approved and your "
+            "nominee account is ready for initial password "
+            "setup. Create your personal password using "
+            "the secure link provided in this letter."
+        )
+
+        approval_html = (
+            "Your nomination has been approved and your "
+            "<strong style='color:#ffd76a;'>"
+            "nominee account is ready for initial password "
+            "setup</strong>. Create your personal password "
+            "using the secure button provided below."
+        )
+
+        header_status = (
+            "Your nomination has been approved. "
+            "Complete your initial account setup."
+        )
+
+    elif account_created:
         approval_text = (
             "Your nomination has been approved, and your ATL's Hottest nominee "
             "account has been created. You can now log in to your Association "
@@ -355,7 +424,24 @@ Official Awards • Association • Media Platform
         to=[to_email],
     )
     email.attach_alternative(html_body, "text/html")
-    email.send(fail_silently=False)
+
+    if delivery_timeout is None:
+        # Preserve the established approval email behavior.
+        email.send(fail_silently=False)
+    else:
+        from django.core.mail import get_connection
+
+        email.connection = get_connection(
+            timeout=delivery_timeout,
+            fail_silently=False,
+        )
+
+        accepted = email.send(fail_silently=False)
+
+        if accepted != 1:
+            raise RuntimeError(
+                "Nomination letter acceptance not confirmed."
+            )
 
 
 COMMUNICATIONS_UNSUBSCRIBE_SALT = "atls-hottest-communications-unsubscribe-v1"

@@ -1,0 +1,102 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<div style="max-width:800px">
+    <h1>Nominee Authorization Review</h1>
+
+    <fieldset class="module aligned">
+        <p><strong>Nominee:</strong>
+            {{ record.nominee.name }}</p>
+
+        <p><strong>Category:</strong>
+            {{ record.nominee.category.name }}</p>
+
+        <p><strong>Submitted Email:</strong>
+            {{ record.email }}</p>
+
+        <p><strong>Email Verified:</strong>
+            {{ record.email_verified_at|yesno:"Yes,No" }}</p>
+
+        <p><strong>Authorization Status:</strong>
+            {{ record.get_authorization_status_display }}</p>
+
+        <p><strong>Previous Review Notes:</strong></p>
+
+        <div style="white-space:pre-wrap">
+            {{ record.review_notes|default:"None" }}
+        </div>
+    </fieldset>
+
+
+<div style="padding:16px;margin:16px 0;border:1px solid #888;">
+    <h2>Account and Delivery Status</h2>
+
+    <p><strong>Account:</strong>
+    {% if record.user %}
+        {{ record.user.username }}
+    {% else %}
+        Not connected
+    {% endif %}
+    </p>
+
+    <p><strong>Password:</strong>
+    {% if record.user %}
+        {% if record.user.has_usable_password %}
+            Existing password established
+        {% else %}
+            Initial password setup required
+        {% endif %}
+    {% else %}
+        Account not prepared
+    {% endif %}
+    </p>
+
+    <p><strong>Official Nomination Letter:</strong>
+    {% if record.nominee.approval_notice_sent_at %}
+        Recorded as sent:
+        {{ record.nominee.approval_notice_sent_at }}
+    {% else %}
+        Not yet recorded as sent
+    {% endif %}
+    </p>
+
+    {% if not activation_enabled %}
+        <p><strong>
+        Activation is disabled. No authorization
+        actions or letter delivery are available.
+        </strong></p>
+    {% endif %}
+</div>
+
+{% if record.authorization_status == "pending" or record.authorization_status == "approved" %}
+
+        <p>
+            Email verification alone does not establish
+            ownership of a nominee profile.
+            Confirm identity before recording your review.
+        </p>
+
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+
+            <div class="submit-row">
+                <input type="submit"
+                       value="Save Review"
+                       class="default">
+            </div>
+        </form>
+    {% else %}
+        <p>This activation request is closed.</p>
+    {% endif %}
+
+    <p>
+        Recording a review does not automatically
+        grant account access or send a nomination letter.
+    </p>
+
+    <a href="{% url 'admin:ballot_nomineecontactverification_changelist' %}">
+        Return to Nominee Authorization Center
+    </a>
+</div>
+{% endblock %}

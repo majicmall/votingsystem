@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta name="robots" content="noindex,nofollow">
+    <title>Email Verification | ATL's Hottest</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            background: #080808;
+            color: #fff;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 24px 12px;
+        }
+
+        main {
+            max-width: 620px;
+            margin: 30px auto;
+            padding: 30px;
+            border: 1px solid #c9a227;
+            border-radius: 18px;
+            background: linear-gradient(
+                145deg, #191919, #080808
+            );
+            box-shadow: 0 0 30px rgba(201,162,39,.18);
+            text-align: center;
+        }
+
+        h1, h2, a { color: #e8c65b; }
+
+        p { line-height: 1.7; }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            border: 0;
+            border-radius: 8px;
+            background: linear-gradient(
+                135deg, #f4dc83, #b68b24
+            );
+            color: #111;
+            font-size: 17px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .brand {
+            color: #e8c65b;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .notice {
+            border: 1px solid #51472b;
+            border-radius: 10px;
+            padding: 16px;
+            margin: 24px 0;
+        }
+    </style>
+</head>
+
+<body>
+<main>
+    <p class="brand">ATL'S HOTTEST AWARDS 2026</p>
+
+    {% if submitted and verified %}
+
+        <h1>Email Verified!</h1>
+
+        <p>
+            Thank you for confirming your email address.
+        </p>
+
+        <div class="notice">
+            Your nominee activation is pending identity
+            authorization. Your existing account and
+            profile access remain unchanged.
+        </div>
+
+        <p>
+            Once your identity and authorization are
+            confirmed, you can receive your Official
+            ATL's Hottest Nomination Letter and authorized
+            profile access.
+        </p>
+
+    {% elif submitted or not valid_input %}
+
+        <h1>Verification Unavailable</h1>
+
+        <p>
+            This verification link may be invalid,
+            expired or already used.
+        </p>
+
+        <p>
+            Please return to the Nominee Activation
+            Gateway for assistance.
+        </p>
+
+    {% else %}
+
+        <h1>Confirm Your Email Address</h1>
+
+        <p>
+            You are one step closer to completing
+            your official ATL's Hottest nominee activation.
+        </p>
+
+        <form method="post"
+              action="{% url 'nominee_activation_verify' %}">
+
+            {% csrf_token %}
+
+            <input type="hidden"
+                   name="id"
+                   value="{{ verification_id }}">
+
+            <input type="hidden"
+                   name="token"
+                   value="{{ token }}">
+
+            <button type="submit">
+                Confirm My Email Address
+            </button>
+
+        </form>
+
+        <p>
+            Confirming your email does not change
+            your existing password or account access.
+        </p>
+
+    {% endif %}
+
+    <p>
+        <a href="{% url 'nominee_activation_gateway' %}">
+            Nominee Activation Gateway
+        </a>
+    </p>
+
+    <p>
+        <a href="{% url 'login' %}">
+            Existing Account Sign In
+        </a>
+    </p>
+
+    <h2>TURN UP THE HEAT!</h2>
+
+    <p>ATL's Hottest Awards Association</p>
+</main>
+</body>
+</html>

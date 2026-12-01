@@ -2366,3 +2366,10 @@ class AdvertisingShoppingRunnerLockAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+# Nominee Authorization Center.
+# Separate from existing nominee approval administration.
+from . import nominee_activation_admin
+
+# Restricted nominee delivery oversight.
+from . import nominee_delivery_admin

@@ -1,0 +1,284 @@
+{% extends "ballot/base.html" %}
+
+{% block title %}Awards Patrol Outreach Center{% endblock %}
+
+{% block content %}
+<style>
+.outreach-center {
+    max-width: 1250px;
+    margin: 24px auto;
+    padding: 18px;
+    color: #fff;
+}
+.outreach-hero, .outreach-card, .outreach-search {
+    background: #101010;
+    border: 1px solid #b89642;
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 18px;
+}
+.outreach-hero { text-align: center; }
+.outreach-center h1,
+.outreach-center h2,
+.outreach-center h3 {
+    color: #e5bd55;
+}
+.outreach-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px,1fr));
+    gap: 12px;
+    margin: 20px 0;
+}
+.outreach-stat {
+    background: #191919;
+    padding: 18px;
+    text-align: center;
+    border: 1px solid #555;
+    border-radius: 10px;
+}
+.outreach-stat strong {
+    display: block;
+    font-size: 28px;
+    color: #e5bd55;
+}
+.outreach-center input,
+.outreach-center select,
+.outreach-center textarea {
+    background: #080808;
+    color: white;
+    border: 1px solid #777;
+    border-radius: 6px;
+    padding: 10px;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.outreach-center textarea {
+    width: 100%;
+    min-height: 100px;
+    margin: 12px 0;
+}
+.outreach-center button,
+.outreach-button {
+    display: inline-block;
+    background: #d4af37;
+    color: #000;
+    padding: 11px 16px;
+    border: 0;
+    border-radius: 7px;
+    font-weight: bold;
+    text-decoration: none;
+    cursor: pointer;
+    margin: 5px 0;
+}
+.outreach-center label {
+    display: block;
+    margin-top: 10px;
+}
+.outreach-status {
+    color: #ddd;
+    font-size: 14px;
+    line-height: 1.7;
+}
+.outreach-center a:not(.outreach-button) {
+    color: #e5bd55;
+}
+</style>
+
+<main class="outreach-center">
+
+<section class="outreach-hero">
+    <p>ATL'S HOTTEST AWARDS ASSOCIATION</p>
+    <h1>Awards Patrol Outreach Center</h1>
+    <h2>Operation Notify the Nominees</h2>
+    <p>Connect. Inform. Engage.</p>
+    <p>TURN UP THE HEAT!</p>
+</section>
+
+<div class="outreach-stats">
+    <div class="outreach-stat">
+        <strong>{{ totals.eligible }}</strong>
+        Eligible Nominations
+    </div>
+    <div class="outreach-stat">
+        <strong>{{ totals.contacted }}</strong>
+        Contacted
+    </div>
+    <div class="outreach-stat">
+        <strong>{{ totals.responded }}</strong>
+        Responded
+    </div>
+    <div class="outreach-stat">
+        <strong>{{ totals.authorized }}</strong>
+        Authorization Recorded
+    </div>
+</div>
+
+{% if not activation_enabled %}
+<div class="outreach-card">
+    <strong>Development Preview</strong>
+    <p>Activation notices are unavailable until the
+    Nominee Activation Gateway is enabled.</p>
+</div>
+{% endif %}
+
+<form method="get" class="outreach-search">
+    <label for="outreach-query">Find a nominee</label>
+    <input id="outreach-query" name="q"
+           value="{{ query }}"
+           placeholder="Nominee name or category">
+
+    <label for="outreach-status">Outreach status</label>
+    <select id="outreach-status" name="status">
+        <option value="all">All nominations</option>
+        <option value="not_contacted"
+            {% if status == "not_contacted" %}selected{% endif %}>
+            Not yet contacted
+        </option>
+        <option value="contacted"
+            {% if status == "contacted" %}selected{% endif %}>
+            Contacted
+        </option>
+        <option value="responded"
+            {% if status == "responded" %}selected{% endif %}>
+            Responded
+        </option>
+        <option value="authorized"
+            {% if status == "authorized" %}selected{% endif %}>
+            Authorization recorded
+        </option>
+    </select>
+
+    <button type="submit">Search Nominees</button>
+</form>
+
+{% for row in rows %}
+<article class="outreach-card">
+    <h2>{{ row.nominee.name }}</h2>
+    <h3>{{ row.nominee.category.name }}</h3>
+
+    <div class="outreach-status">
+        Contacted:
+        {{ row.nominee.outreach_contacted|yesno:"Yes,No" }}
+        |
+        Responded:
+        {{ row.nominee.outreach_responded|yesno:"Yes,No" }}
+        |
+        Email verification recorded:
+        {{ row.nominee.outreach_verified|yesno:"Yes,No" }}
+        |
+        Authorization recorded:
+        {{ row.nominee.outreach_authorized|yesno:"Yes,No" }}
+    </div>
+
+    <a class="outreach-button"
+       href="/nominee/{{ row.nominee.pk|urlencode }}/"
+       target="_blank" rel="noopener noreferrer">
+       View Public Nominee Profile
+    </a>
+
+    {% if row.website_url %}
+    <a class="outreach-button"
+       href="{{ row.website_url }}"
+       target="_blank"
+       rel="noopener noreferrer">
+       Official Website
+    </a>
+    {% endif %}
+
+    {% if row.social_url %}
+    <a class="outreach-button"
+       href="{{ row.social_url }}"
+       target="_blank"
+       rel="noopener noreferrer">
+       Open Social Profile
+    </a>
+    {% endif %}
+
+    {% if not row.website_url and not row.social_url %}
+    <p class="outreach-status">
+        No public website or social profile recorded.
+        Independent contact research required.
+    </p>
+    {% endif %}
+
+
+    {% if activation_enabled %}
+    <details>
+        <summary>Personalized Nomination Notice</summary>
+
+        <textarea readonly
+            id="notice-{{ forloop.counter }}">{{ row.notice }}</textarea>
+
+        <button type="button"
+                data-copy-target="notice-{{ forloop.counter }}">
+            Copy Nomination Notice
+        </button>
+    </details>
+    {% endif %}
+
+    <details>
+        <summary>Record Outreach Activity</summary>
+
+        <form method="post"
+              action="{% url 'record_nominee_outreach' %}">
+            {% csrf_token %}
+            <input type="hidden" name="nominee_id"
+                   value="{{ row.nominee.pk }}">
+
+            <label>Contact channel</label>
+            {{ activity_form.channel }}
+
+            <label>Contact status</label>
+            {{ activity_form.status }}
+
+            <label>Notes (optional — no passwords or private contact data)</label>
+            <textarea name="notes" maxlength="2000"></textarea>
+
+            <button type="submit">Save Outreach Activity</button>
+        </form>
+    </details>
+</article>
+{% empty %}
+<p>No eligible nominations match your search.</p>
+{% endfor %}
+
+<div class="outreach-card">
+    {% if page.has_previous %}
+    <a href="?q={{ query|urlencode }}&amp;status={{ status|urlencode }}&amp;page={{ page.previous_page_number }}">
+        Previous
+    </a>
+    {% endif %}
+
+    Page {{ page.number }} of {{ page.paginator.num_pages }}
+
+    {% if page.has_next %}
+    <a href="?q={{ query|urlencode }}&amp;status={{ status|urlencode }}&amp;page={{ page.next_page_number }}">
+        Next
+    </a>
+    {% endif %}
+</div>
+
+</main>
+
+<script>
+document.querySelectorAll("[data-copy-target]").forEach(
+    function(button) {
+        button.addEventListener("click", async function() {
+            const field = document.getElementById(
+                button.dataset.copyTarget
+            );
+            if (!field) return;
+            try {
+                await navigator.clipboard.writeText(field.value);
+                button.textContent = "Notice Copied!";
+            } catch (error) {
+                field.focus();
+                field.select();
+                button.textContent = "Select and Copy Notice";
+            }
+        });
+    }
+);
+</script>
+
+{% endblock %}

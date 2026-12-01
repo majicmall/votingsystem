@@ -1,3 +1,4 @@
+from ballot.nominee_password_setup import nominee_password_setup
 from django.views.static import serve as django_static_serve
 # atl_ballot/urls.py
 
@@ -12,7 +13,16 @@ from ballot import views as ballot_views
 from ballot import account_compliance
 
 
+from ballot.nominee_activation_views import (
+    nominee_activation_gateway,
+    nominee_activation_verify,
+)
+
+from ballot.nominee_outreach_views import nominee_outreach_dashboard, record_nominee_outreach
+
 urlpatterns = [
+    path("patrol/outreach/", nominee_outreach_dashboard, name="nominee_outreach_dashboard"),
+    path("patrol/outreach/record/", record_nominee_outreach, name="record_nominee_outreach"),
     # LAUNCH-011: Android Digital Asset Links verification
     path(
         ".well-known/assetlinks.json",
@@ -259,6 +269,9 @@ urlpatterns = [
     path("upload-test/", ballot_views.upload_test, name="upload_test"),
 
     # Nominee detail MUST stay after nominee/signup/
+    path("nominee/activate/", nominee_activation_gateway, name="nominee_activation_gateway"),
+    path("nominee/activate/verify/", nominee_activation_verify, name="nominee_activation_verify"),
+    path("nominee/activate/password/<str:uidb64>/<str:token>/", nominee_password_setup, name="nominee_password_setup"),
     path("nominee/<slug:nominee_id>/", ballot_views.nominee_detail, name="nominee_detail"),
     path("nominee/<slug:nominee_id>/qr.png", ballot_views.nominee_qr_code, name="nominee_qr_code"),
     path("nominee/<slug:nominee_id>/vote/", ballot_views.vote_nominee, name="vote_nominee"),
