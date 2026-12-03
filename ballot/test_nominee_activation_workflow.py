@@ -261,3 +261,132 @@ class NomineeActivationWorkflowTests(TestCase):
             record.verification_token_expires_at,
             timezone.now(),
         )
+
+
+    @override_settings(NOMINEE_ACTIVATION_ENABLED=True)
+    def test_verified_nomination_progression(self):
+        from django.urls import reverse
+        from ballot.models import AssociationMembership
+
+        category = Category.objects.create(
+            name="Progression Test Category",
+            slug="progression-test-category",
+        )
+
+        second_nominee = Nominee.objects.create(
+            name=self.nominee.name,
+            category=category,
+            campaign=self.campaign,
+            approval_status="approved",
+            is_active=True,
+        )
+
+        prepared_messages = []
+
+        def capture_preparation(verification_id):
+            prepared = prepare_activation_verification(
+                verification_id
+            )
+            if prepared:
+                prepared_messages.append(prepared)
+            return prepared
+
+        with patch(
+            "ballot.nominee_activation_workflow."
+            "prepare_activation_verification",
+            side_effect=capture_preparation,
+        ):
+            self.submit()
+
+            self.assertEqual(len(mail.outbox), 1)
+            self.assertEqual(len(prepared_messages), 1)
+
+            first = prepared_messages[0]
+
+            response = self.client.post(
+                reverse("nominee_activation_verify"),
+                {
+                    "id": first["verification_id"],
+                    "token": first["token"],
+                },
+            )
+
+            self.assertEqual(response.status_code, 200)
+
+            first_record = (
+                NomineeContactVerification.objects.get(
+                    pk=first["verification_id"]
+                )
+            )
+
+            self.assertIsNotNone(
+                first_record.email_verified_at
+            )
+
+            self.assertFalse(
+                first_record.is_management_authorized
+            )
+
+            NomineeActivationRateLimit.objects.filter(
+                key=activation_key(
+                    "delivery",
+                    "new@example.com",
+                )
+            ).update(
+                window_started_at=(
+                    timezone.now() - timedelta(minutes=16)
+                )
+            )
+
+            self.submit()
+
+            self.assertEqual(len(mail.outbox), 2)
+            self.assertEqual(len(prepared_messages), 2)
+
+            second = prepared_messages[1]
+
+            self.assertNotEqual(
+                first["verification_id"],
+                second["verification_id"],
+            )
+
+            response = self.client.post(
+                reverse("nominee_activation_verify"),
+                {
+                    "id": second["verification_id"],
+                    "token": second["token"],
+                },
+            )
+
+            self.assertEqual(response.status_code, 200)
+
+        records = NomineeContactVerification.objects.filter(
+            email="new@example.com",
+        )
+
+        self.assertEqual(records.count(), 2)
+
+        self.assertEqual(
+            records.filter(
+                email_verified_at__isnull=False,
+                authorization_status="pending",
+                user__isnull=True,
+            ).count(),
+            2,
+        )
+
+        self.assertFalse(
+            AssociationMembership.objects.filter(
+                nominee_id__in=[
+                    self.nominee.pk,
+                    second_nominee.pk,
+                ],
+            ).exists()
+        )
+
+        self.nominee.refresh_from_db()
+
+        self.assertEqual(
+            self.nominee.contact_email,
+            "original@example.com",
+        )
