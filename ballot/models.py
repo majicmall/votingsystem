@@ -2228,7 +2228,16 @@ class VotingCampaign(models.Model):
         return True
 
     @property
+    def has_voting_ended(self):
+        return bool(
+            self.campaign_end_date
+            and timezone.now() > self.campaign_end_date
+        )
+
+    @property
     def voting_status_label(self):
+        if self.has_voting_ended:
+            return "Voting Ended"
         return "Voting Open" if self.is_voting_open else "Voting Closed"
 
 
@@ -6856,3 +6865,41 @@ class NomineeLetterDelivery(models.Model):
             f"Nominee letter {self.pk}: "
             f"{self.purpose} - {self.status}"
         )
+
+
+
+class GrandFinaleTicketRequest(models.Model):
+    STATUS_CHOICES = [
+        ("received", "Request Received"),
+        ("contacted", "Contacted"),
+        ("confirmed", "Confirmed"),
+        ("cancelled", "Cancelled"),
+    ]
+
+    request_token = models.UUIDField(
+        unique=True,
+        editable=False,
+    )
+    name = models.CharField(max_length=160)
+    email = models.EmailField()
+    phone = models.CharField(max_length=40, blank=True)
+    regular_quantity = models.PositiveSmallIntegerField(default=0)
+    vip_quantity = models.PositiveSmallIntegerField(default=0)
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="received",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def estimated_total(self):
+        return self.regular_quantity * 40 + self.vip_quantity * 55
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Grand Finale Ticket Request"
+        verbose_name_plural = "Grand Finale Ticket Requests"
+
+    def __str__(self):
+        return self.name

@@ -1463,7 +1463,12 @@
 </label>
 <nav id="atl-main-nav">
       <a href="{% url 'home' %}">Home</a>
-        <a href="{% url 'ballot' %}">VOTE</a>
+        <a href="{% url 'ballot' %}">DIRECTORY</a>
+        {% load grand_finale %}
+        {% grand_finale_available as finale_tickets_open %}
+        {% if finale_tickets_open %}
+          <a href="{% url 'grand_finale_tickets' %}">TICKETS</a>
+        {% endif %}
         <a href="{% url 'atl_tv' %}">ATL TV</a>
         <a href="{% url 'membership_plans' %}">Memberships</a>
         <a href="{% url 'atls_hottest_marketplace_entrance' %}">Shop</a>

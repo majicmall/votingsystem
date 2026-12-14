@@ -2389,3 +2389,36 @@ from . import nominee_activation_admin
 
 # Restricted nominee delivery oversight.
 from . import nominee_delivery_admin
+
+
+
+from .models import GrandFinaleTicketRequest
+
+
+@admin.register(GrandFinaleTicketRequest)
+class GrandFinaleTicketRequestAdmin(admin.ModelAdmin):
+    list_display = (
+        "name", "email", "regular_quantity", "vip_quantity",
+        "estimated_total", "status", "created_at",
+    )
+    list_filter = ("status", "created_at")
+    search_fields = ("name", "email", "phone")
+    readonly_fields = (
+        "request_token", "name", "email", "phone",
+        "regular_quantity", "vip_quantity", "created_at",
+    )
+
+    def has_module_permission(self, request):
+        return request.user.is_superuser
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_change_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

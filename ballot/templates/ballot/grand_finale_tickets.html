@@ -1,0 +1,134 @@
+{% extends "ballot/base.html" %}
+{% block title %}Grand Finale Tickets | ATL's Hottest{% endblock %}
+{% block content %}
+<style>
+.finale-registration {
+    box-sizing: border-box;
+    width: min(100%, 680px);
+    margin: 24px auto;
+    padding: clamp(18px, 5vw, 34px);
+    border: 1px solid #d4af37;
+    border-radius: 20px;
+    background: linear-gradient(145deg,#20090d,#090909);
+    color: white;
+}
+.finale-registration h1 {
+    color: #f6d77e;
+    font-size: clamp(1.6rem,5vw,2.5rem);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+.finale-registration header {
+    text-align: center;
+    margin-bottom: 24px;
+}
+.finale-registration label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+}
+.finale-registration input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #b9974e;
+    border-radius: 8px;
+    background: #202020;
+    color: white;
+    font-size: 16px;
+}
+.finale-registration .errorlist {
+    color: #ffaaaa;
+}
+.finale-registration .finale-button {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 16px;
+    margin: 14px 0;
+    border: 0;
+    border-radius: 9px;
+    background: linear-gradient(120deg,#b99443,#f4d989,#b99443);
+    color: #111;
+    font-weight: 800;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+</style>
+
+<section class="finale-registration">
+    <header>
+        <p>ATL'S HOTTEST AWARDS ASSOCIATION</p>
+        <h1>18th Annual ATL's Hottest Awards</h1>
+        <h2>Grand Finale</h2>
+        <p><strong>Sunday, December 20, 2026</strong></p>
+        <p>Red Carpet: 5:00 PM<br>Awards Show: 6:00 PM</p>
+    </header>
+
+    {% if registration_closed %}
+
+        <h2>Ticket Registration Is Closed</h2>
+
+    {% elif received %}
+
+        <h2>Thank You!</h2>
+        <p>Your ticket request has been received.</p>
+        <p>Our awards team will provide further information
+        regarding your requested tickets.</p>
+
+        {% if venue %}
+            <h3>Event Location</h3>
+            <p>{{ venue|linebreaksbr }}</p>
+        {% else %}
+            <p>Event location details will be provided by our team.</p>
+        {% endif %}
+
+        {% if regular_payment_url %}
+            <a class="finale-button" href="{{ regular_payment_url }}">
+                General Admission Payment
+            </a>
+        {% endif %}
+
+        {% if vip_payment_url %}
+            <a class="finale-button" href="{{ vip_payment_url }}">
+                VIP Ticket Payment
+            </a>
+        {% endif %}
+
+        {% if not regular_payment_url and not vip_payment_url %}
+            <p>Payment instructions will be provided by our team.</p>
+        {% endif %}
+
+        <p>Your request is not a confirmed ticket.
+        Admission is subject to payment and confirmation.</p>
+
+    {% else %}
+
+        <h2>Register for Tickets</h2>
+        <p>Join us as we celebrate Atlanta's Hottest People!</p>
+        <p>General Admission: <strong>$40</strong><br>
+        VIP Admission: <strong>$55</strong></p>
+
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button class="finale-button" type="submit">
+                SUBMIT TICKET REQUEST
+            </button>
+        </form>
+
+        <p>No payment is collected on this form.
+        Ticket requests are subject to confirmation.</p>
+
+    {% endif %}
+
+    <a class="btn" href="{% url 'ballot' %}">
+        Explore ATL's Hottest Directory
+    </a>
+
+    <p style="text-align:center;color:#f6d77e;font-weight:bold;">
+        TURN UP THE HEAT!
+    </p>
+</section>
+{% endblock %}

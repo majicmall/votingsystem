@@ -1,7 +1,25 @@
 {% extends "ballot/base.html" %}
-{% load static %}
+{% load static grand_finale %}
 
 {% block content %}
+{% grand_finale_available as finale_open %}
+{% if campaign.has_voting_ended %}
+<section class="voting-closed-panel">
+  <h1>Official Voting Has Ended</h1>
+  <p>Thank you for supporting ATL's Hottest Awards!</p>
+  {% if finale_open %}
+    <h2>18th Annual ATL's Hottest Awards</h2>
+    <p>December 20, 2026</p>
+    <p>Red Carpet 5:00 PM • Awards Show 6:00 PM</p>
+    <a class="btn primary" href="{% url 'grand_finale_tickets' %}">
+      REGISTER FOR TICKETS
+    </a>
+  {% endif %}
+  <p><a class="btn" href="{% url 'ballot' %}">
+    Explore ATL's Hottest Directory
+  </a></p>
+</section>
+{% else %}
 <section class="voting-closed-panel">
   <p class="eyebrow">Voting Status</p>
 
@@ -40,4 +58,5 @@
     <a class="btn" href="{% url 'membership_plans' %}">Join TAAHAA Membership</a>
   </div>
 </section>
+{% endif %}
 {% endblock %}

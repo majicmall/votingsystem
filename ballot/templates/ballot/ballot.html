@@ -1,18 +1,30 @@
 {% extends "ballot/base.html" %}
-{% load billboard_ads %}
+{% load billboard_ads grand_finale %}
 
-{% block title %}Official Ballot | ATL’s Hottest{% endblock %}
+{% block title %}ATL's Hottest Directory{% endblock %}
 
 {% block billboard %}
   {% render_billboard "voting_top" %}
 {% endblock %}
 
 {% block content %}
+{% grand_finale_available as finale_open %}
 
 {% if active_campaign and not voting_open %}
   <div class="voting-preview-notice">
-    <strong>Voting is not open yet.</strong>
-    <span>Explore the nominees while voting is closed. Once voting opens, eligible categories must have at least five approved nominees and no voting hold.</span>
+    {% if active_campaign.has_voting_ended %}
+      <strong>Official Voting Has Ended.</strong>
+      <span>Explore ATL's Hottest Directory and discover Atlanta's Hottest People, Places and Things.</span>
+      {% if finale_open %}
+        <p>18th Annual ATL's Hottest Awards — December 20, 2026</p>
+        <a class="btn primary" href="{% url 'grand_finale_tickets' %}">
+          REGISTER FOR TICKETS
+        </a>
+      {% endif %}
+    {% else %}
+      <strong>Voting is currently closed.</strong>
+      <span>Explore ATL's Hottest Directory while voting is closed.</span>
+    {% endif %}
   </div>
 {% endif %}
 
@@ -176,6 +188,7 @@
 }
 </style>
 
+{% if not active_campaign or active_campaign.nominations_enabled and not active_campaign.has_voting_ended %}
 <section class="atl-nomination-invite" aria-label="Nomination invitation">
   <p class="atl-invite-update">★ MORE NOMINEES ARE BEING ADDED! ★</p>
   <h2>Your Favorite ATL's Hottest Not Listed?</h2>
@@ -185,9 +198,11 @@
   </a>
 </section>
 
+{% endif %}
+
 <section class="hero small ballot-hero">
-  <p class="eyebrow">Official Ballot</p>
-  <h1>Choose a Genre</h1>
+  <p class="eyebrow">ATL's Hottest Directory</p>
+  <h1>ATL's Hottest Directory</h1>
 
   {% if voting_open %}
     <p>Choose a Genre, select an ATL’s Hottest category, then choose your nominee.</p>
@@ -200,8 +215,10 @@
       <span class="status-pill active">Status: Voting Open</span>
       <a class="btn primary" href="{% url 'ballot_review' %}">Review My Votes</a>
     {% else %}
-      <span class="status-pill disabled-vote-btn">Status: Voting Not Open Yet</span>
+      <span class="status-pill disabled-vote-btn">Status: {% if active_campaign.has_voting_ended %}Voting Ended{% else %}Voting Closed{% endif %}</span>
+      {% if not active_campaign.has_voting_ended %}
       <span class="btn disabled-vote-btn">Review Available When Voting Opens</span>
+      {% endif %}
     {% endif %}
   </div>
 </section>
@@ -211,7 +228,7 @@
 
   <div class="section-title-row">
     <div>
-      <p class="eyebrow">Official Ballot</p>
+      <p class="eyebrow">ATL's Hottest Directory</p>
       <h2>ATL’s Hottest Genres</h2>
       <p>Choose a category below to view its current nominees.</p>
     </div>
@@ -278,17 +295,22 @@
 </section>
 
 
+{% if not active_campaign or active_campaign.nominations_enabled and not active_campaign.has_voting_ended %}
 <div class="atl-nomination-reminder">
   <strong>Your Favorite ATL's Hottest Not Listed?</strong>
   <a href="{% url 'nominee_signup' %}">NOMINATE THEM HERE →</a>
 </div>
 
+{% endif %}
+
 <section class="ballot-bottom-actions">
   <div class="ballot-status-row">
 
+{% if not active_campaign or active_campaign.nominations_enabled and not active_campaign.has_voting_ended %}
     <a class="btn" href="{% url 'nominee_signup' %}">
       Submit a Nomination
     </a>
+    {% endif %}
 
     {% if voting_open %}
       <a class="btn primary" href="{% url 'ballot_review' %}">
@@ -296,7 +318,7 @@
       </a>
     {% else %}
       <span class="btn disabled-vote-btn">
-        Voting Is Not Open Yet
+        {% if active_campaign.has_voting_ended %}Voting Has Ended{% else %}Voting Closed{% endif %}
       </span>
     {% endif %}
 
@@ -305,6 +327,7 @@
 
 
 {% if active_campaign and not voting_open %}
+{% if not active_campaign.has_voting_ended or finale_open %}
 <style>
 .atl-announcement-overlay {
   position: fixed;
@@ -395,6 +418,24 @@
      aria-describedby="atl-announcement-description">
   <div class="atl-announcement-card">
     <div class="atl-announcement-eyebrow">Official Announcement</div>
+    {% if active_campaign.has_voting_ended %}
+    <h2 id="atl-announcement-title">18th Annual ATL's Hottest Awards</h2>
+    <h3>Official Voting Has Ended!</h3>
+    <p id="atl-announcement-description">
+      Thank you for supporting Atlanta's Hottest People!
+      Join us for the Grand Finale.
+    </p>
+    <div class="atl-announcement-dates">
+      <strong>Sunday, December 20, 2026</strong>
+      <small>Red Carpet 5:00 PM • Awards Show 6:00 PM</small>
+    </div>
+    <p>General Admission $40 • VIP $55</p>
+    <a class="atl-announcement-dismiss"
+       style="display:block;box-sizing:border-box;text-decoration:none;"
+       href="{% url 'grand_finale_tickets' %}">
+      REGISTER FOR TICKETS
+    </a>
+    {% else %}
     <h2 id="atl-announcement-title">ATL's Hottest Awards 2026</h2>
     <h3>Official Voting Update</h3>
 
@@ -418,17 +459,19 @@
       support of ATL's Hottest Awards!
     </p>
 
+    {% endif %}
+
     <button type="button"
             id="atl-announcement-dismiss"
             class="atl-announcement-dismiss">
-      GOT IT — EXPLORE THE APP
+      EXPLORE ATL'S HOTTEST DIRECTORY
     </button>
   </div>
 </div>
 
 <script>
 (function () {
-  const key = "atl-voting-eligibility-update-2026";
+  const key = "atl-announcement-v2-{{ active_campaign.pk }}-{% if active_campaign.has_voting_ended %}finale{% else %}voting{% endif %}";
   const overlay = document.getElementById("atl-schedule-announcement");
   const button = document.getElementById("atl-announcement-dismiss");
   if (!overlay || !button) return;
@@ -460,12 +503,24 @@
     if (!overlay.classList.contains("is-visible")) return;
     if (event.key === "Escape") closeAnnouncement();
     if (event.key === "Tab") {
-      event.preventDefault();
-      button.focus();
+      const controls = Array.from(
+        overlay.querySelectorAll("a[href], button:not([disabled])")
+      );
+      if (!controls.length) return;
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     }
   });
 })();
 </script>
+{% endif %}
 {% endif %}
 
 {% endblock %}

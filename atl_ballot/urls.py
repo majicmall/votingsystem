@@ -10,6 +10,10 @@ from django.urls import include, path, re_path
 from django.views.generic import RedirectView, TemplateView
 
 from ballot import views as ballot_views
+from ballot.grand_finale_views import (
+    grand_finale_tickets,
+    grand_finale_ticket_received,
+)
 from ballot import account_compliance
 
 
@@ -153,6 +157,8 @@ urlpatterns = [
 
 
     # Ballot
+    path("awards/tickets/", grand_finale_tickets, name="grand_finale_tickets"),
+    path("awards/tickets/received/", grand_finale_ticket_received, name="grand_finale_ticket_received"),
     path("ballot/", ballot_views.ballot_view, name="ballot"),
     re_path(r"^ballot/category/(?P<category_slug>[-a-zA-Z0-9_]+)/$", ballot_views.ballot_category_view, name="ballot_category"),
     re_path(r"^ballot/select/(?P<category_slug>[-a-zA-Z0-9_]+)/(?P<nominee_id>[-a-zA-Z0-9_]+)/$", ballot_views.select_ballot_nominee, name="select_ballot_nominee"),

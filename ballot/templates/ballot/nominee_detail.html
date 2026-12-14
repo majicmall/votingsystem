@@ -40,7 +40,7 @@
 {% if active_campaign and not voting_open %}
   <div class="voting-preview-notice">
     <strong>Voting is not open yet.</strong>
-    <span>You may view the current ballot and nominees, but votes cannot be cast until the official voting period begins.</span>
+    <span>You may explore the Directory and nominees, but votes cannot be cast outside the official voting period begins.</span>
   </div>
 {% endif %}
 
@@ -161,7 +161,7 @@
         One vote per category per email address. If this email has already voted in {{ nominee.category.name }}, another vote will not be counted.
       </p>
 
-      <a class="btn" href="{% url 'ballot' %}">Back to Ballot</a>
+      <a class="btn" href="{% url 'ballot' %}">Back to Directory</a>
     </div>
   </article>
 </section>
