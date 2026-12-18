@@ -1,5 +1,5 @@
 {% extends "ballot/base.html" %}
-{% block title %}Grand Finale Tickets | ATL's Hottest{% endblock %}
+{% block title %}Awards and Holiday Celebration Tickets | ATL's Hottest{% endblock %}
 {% block content %}
 <style>
 .finale-registration {
@@ -60,10 +60,9 @@
 <section class="finale-registration">
     <header>
         <p>ATL'S HOTTEST AWARDS ASSOCIATION</p>
-        <h1>18th Annual ATL's Hottest Awards</h1>
-        <h2>Grand Finale</h2>
+        <h1>18th Annual ATL's Hottest Awards and Holiday Celebration</h1>
         <p><strong>Sunday, December 20, 2026</strong></p>
-        <p>Red Carpet: 5:00 PM<br>Awards Show: 6:00 PM</p>
+        <p>Red Carpet — 5:00 PM</p>
     </header>
 
     {% if registration_closed %}
@@ -84,20 +83,18 @@
             <p>Event location details will be provided by our team.</p>
         {% endif %}
 
-        {% if regular_payment_url %}
-            <a class="finale-button" href="{{ regular_payment_url }}">
-                General Admission Payment
+        {% if fan_payment_available %}
+            <h3>ATL's Hottest Fan Tickets — $25 each</h3>
+            <p>Cash App: <strong>@PassKeyChoice</strong>.
+            Include your full name and ticket quantity in the memo.</p>
+            <a class="finale-button"
+               href="https://www.paypal.com/ncp/payment/HU38URJXLSKRS">
+                PAY WITH DEBIT / CREDIT CARD
             </a>
-        {% endif %}
-
-        {% if vip_payment_url %}
-            <a class="finale-button" href="{{ vip_payment_url }}">
-                VIP Ticket Payment
-            </a>
-        {% endif %}
-
-        {% if not regular_payment_url and not vip_payment_url %}
-            <p>Payment instructions will be provided by our team.</p>
+            <p>You may also pay at the door or request payment instructions
+            from the awards team.</p>
+        {% else %}
+            <p>Please contact the awards team for payment instructions.</p>
         {% endif %}
 
         <p>Your request is not a confirmed ticket.
@@ -105,10 +102,32 @@
 
     {% else %}
 
-        <h2>Register for Tickets</h2>
+        <h2>ATL's Hottest Fan Tickets — $25 Admission</h2>
         <p>Join us as we celebrate Atlanta's Hottest People!</p>
-        <p>General Admission: <strong>$40</strong><br>
-        VIP Admission: <strong>$55</strong></p>
+
+        <h3>Ways to Pay</h3>
+
+        <ol>
+            <li>
+                <strong>Cash App — @PassKeyChoice</strong>
+                <p>Include your full name and number of tickets
+                in the payment memo.</p>
+            </li>
+            <li>
+                <strong>Request a Payment Link or Pay at the Door</strong>
+                <p>Complete the registration form below.
+                Our awards team will provide payment instructions.</p>
+            </li>
+            <li>
+                <strong>Debit / Credit Card via PayPal</strong>
+                <a class="finale-button"
+                   href="https://www.paypal.com/ncp/payment/HU38URJXLSKRS">
+                    PURCHASE FAN TICKETS
+                </a>
+            </li>
+        </ol>
+
+        <h3>Register for Fan Tickets</h3>
 
         <form method="post">
             {% csrf_token %}
@@ -120,6 +139,24 @@
 
         <p>No payment is collected on this form.
         Ticket requests are subject to confirmation.</p>
+
+        <hr style="border:0;border-top:1px solid #d4af37;margin:30px 0;">
+
+        <section style="text-align:center;">
+            <p style="color:#f6d77e;font-weight:bold;">
+                OFFICIAL 2026 NOMINEES ONLY
+            </p>
+            <h2>ATL's Hottest Awards Association Support Fee</h2>
+            <h2 style="color:#f6d77e;font-size:2.4rem;">$20</h2>
+            <p>This support fee grants admission to the
+            Awards and Holiday Celebration.</p>
+
+            <a class="finale-button"
+               href="https://www.paypal.com/ncp/payment/DNVQQ8GDR8R3N">
+                PAY NOMINEE SUPPORT FEE
+            </a>
+            <p>Nominee eligibility is subject to verification.</p>
+        </section>
 
     {% endif %}
 

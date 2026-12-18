@@ -23,29 +23,23 @@ class GrandFinaleTicketForm(forms.Form):
         label="Phone Number",
     )
     regular_quantity = forms.IntegerField(
-        min_value=0,
+        min_value=1,
         max_value=20,
-        initial=0,
-        label="General Admission — $40",
-    )
-    vip_quantity = forms.IntegerField(
-        min_value=0,
-        max_value=20,
-        initial=0,
-        label="VIP Admission — $55",
+        initial=1,
+        label="Number of ATL's Hottest Fan Tickets ($25 each)",
     )
 
     def clean(self):
         data = super().clean()
-        regular = data.get("regular_quantity", 0)
-        vip = data.get("vip_quantity", 0)
 
-        if not 1 <= regular + vip <= 20:
+        if self.data.get("vip_quantity") not in (None, "", "0", 0):
             raise forms.ValidationError(
-                "Please request between 1 and 20 tickets."
+                "VIP tickets are no longer available. "
+                "Please request $25 Fan Tickets instead."
             )
 
         return data
+
 
 
 def payment_url(key):
@@ -119,19 +113,24 @@ def grand_finale_tickets(request):
                     status=429,
                 )
 
-            GrandFinaleTicketRequest.objects.get_or_create(
+            existing, _ = GrandFinaleTicketRequest.objects.get_or_create(
                 request_token=token,
                 defaults={
                     "name": form.cleaned_data["name"],
                     "email": email,
                     "phone": form.cleaned_data["phone"],
                     "regular_quantity": form.cleaned_data["regular_quantity"],
-                    "vip_quantity": form.cleaned_data["vip_quantity"],
+                    "vip_quantity": 0,
+                    "regular_unit_price": 25,
                 },
             )
 
         request.session.pop("grand_finale_request_token", None)
         request.session["grand_finale_received"] = True
+        request.session["grand_finale_fan_order"] = (
+            existing.regular_unit_price == 25
+            and existing.vip_quantity == 0
+        )
 
         return redirect("grand_finale_ticket_received")
 
@@ -156,13 +155,9 @@ def grand_finale_ticket_received(request):
         {
             "received": True,
             "venue": os.getenv("GRAND_FINALE_VENUE", ""),
-            "regular_payment_url": (
-                payment_url("GRAND_FINALE_REGULAR_PAYMENT_URL")
-                if available else ""
-            ),
-            "vip_payment_url": (
-                payment_url("GRAND_FINALE_VIP_PAYMENT_URL")
-                if available else ""
+            "fan_payment_available": (
+                available
+                and request.session.get("grand_finale_fan_order", False)
             ),
         },
     )

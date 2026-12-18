@@ -40,7 +40,7 @@ class GrandFinaleTests(TestCase):
             "email": "guest@example.com",
             "phone": "",
             "regular_quantity": 2,
-            "vip_quantity": 1,
+            "vip_quantity": 0,
         }
 
     @patch("ballot.grand_finale.registration_open", return_value=True)
@@ -62,8 +62,10 @@ class GrandFinaleTests(TestCase):
         record = GrandFinaleTicketRequest.objects.get()
 
         self.assertEqual(record.regular_quantity, 2)
-        self.assertEqual(record.vip_quantity, 1)
-        self.assertEqual(record.estimated_total, 135)
+        self.assertEqual(record.vip_quantity, 0)
+        self.assertEqual(record.regular_unit_price, 25)
+        self.assertEqual(record.estimated_total, 50)
+        self.assertEqual(record.estimated_total, 50)
         self.assertEqual(record.status, "received")
 
         self.client.post(self.url, self.data)

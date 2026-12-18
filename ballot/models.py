@@ -6884,6 +6884,9 @@ class GrandFinaleTicketRequest(models.Model):
     email = models.EmailField()
     phone = models.CharField(max_length=40, blank=True)
     regular_quantity = models.PositiveSmallIntegerField(default=0)
+    regular_unit_price = models.PositiveSmallIntegerField(
+        default=40, db_default=40, editable=False,
+    )
     vip_quantity = models.PositiveSmallIntegerField(default=0)
     status = models.CharField(
         max_length=20,
@@ -6894,7 +6897,7 @@ class GrandFinaleTicketRequest(models.Model):
 
     @property
     def estimated_total(self):
-        return self.regular_quantity * 40 + self.vip_quantity * 55
+        return self.regular_quantity * self.regular_unit_price + self.vip_quantity * 55
 
     class Meta:
         ordering = ["-created_at"]

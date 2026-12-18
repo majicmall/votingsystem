@@ -2405,7 +2405,7 @@ class GrandFinaleTicketRequestAdmin(admin.ModelAdmin):
     search_fields = ("name", "email", "phone")
     readonly_fields = (
         "request_token", "name", "email", "phone",
-        "regular_quantity", "vip_quantity", "created_at",
+        "regular_quantity", "regular_unit_price", "vip_quantity", "created_at",
     )
 
     def has_module_permission(self, request):
