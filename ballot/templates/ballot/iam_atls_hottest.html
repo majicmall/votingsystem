@@ -1,4 +1,6 @@
 {% extends "ballot/base.html" %}
+{% load nomination_visibility %}
+
 {% block title %}I AM ATL’s Hottest | Proclamation & Check-In{% endblock %}
 
 {% block content %}
@@ -513,6 +515,8 @@
   </form>
 </section>
 
+{% public_nominee_submissions_enabled as show_nomination %}
+{% if show_nomination %}
 <section class="card" style="margin-top:24px;text-align:center;">
     <p style="max-width:720px;margin:0 auto 20px;">
       By submitting your Check-In, you agree that ATL’s Hottest may
@@ -533,6 +537,7 @@
     Submit a Nominee
   </a>
 </section>
+{% endif %}
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {

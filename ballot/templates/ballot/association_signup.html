@@ -1,4 +1,6 @@
 {% extends "ballot/base.html" %}
+{% load nomination_visibility %}
+
 {% block title %}Join ATL’s Hottest Awards Association{% endblock %}
 
 {% block content %}
@@ -14,7 +16,10 @@
 
     <div class="association-cta-row">
       <a class="btn primary" href="{% url 'signup' %}">Create Association Account</a>
-      <a class="btn" href="{% url 'nominee_signup' %}">Nominate ATL’s Hottest 2026</a>
+      {% public_nominee_submissions_enabled as show_nomination %}
+{% if show_nomination %}
+<a class="btn" href="{% url 'nominee_signup' %}">Nominate ATL’s Hottest 2026</a>
+{% endif %}
     </div>
   </div>
 

@@ -987,6 +987,12 @@ def self_nomination_checkin(request):
 
 
 def nominee_signup(request):
+
+    from django.conf import settings as nomination_settings
+
+    if not nomination_settings.PUBLIC_NOMINEE_SUBMISSIONS_ENABLED:
+        return redirect("ballot")
+
     # Nomination Security Shield: reject automated honeypot submissions.
     from ballot.nomination_security import nomination_honeypot_triggered
 

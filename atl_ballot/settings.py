@@ -380,3 +380,10 @@ NOMINEE_ACTIVATION_ENABLED = (
         "NOMINEE_ACTIVATION_ENABLED", "false"
     ).strip().lower() == "true"
 )
+
+# Seasonal public nomination visibility.
+# Does not control existing nominee accounts or Check-Ins.
+PUBLIC_NOMINEE_SUBMISSIONS_ENABLED = (
+    os.getenv("PUBLIC_NOMINEE_SUBMISSIONS_ENABLED", "true")
+    .strip().lower() == "true"
+)

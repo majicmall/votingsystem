@@ -1,4 +1,6 @@
 {% extends "ballot/base.html" %}
+{% load nomination_visibility %}
+
 
 {% block title %}About ATL’s Hottest | ATL’s Hottest Awards{% endblock %}
 
@@ -39,7 +41,10 @@
   </section>
 
   <div class="landing-buttons" style="margin-top: 28px;">
-    <a class="btn primary" href="{% url 'nominee_signup' %}">Submit A Nominee</a>
+    {% public_nominee_submissions_enabled as show_nomination %}
+{% if show_nomination %}
+<a class="btn primary" href="{% url 'nominee_signup' %}">Submit A Nominee</a>
+{% endif %}
     <a class="btn" href="{% url 'events_whats_happening' %}">What’s Happening In The ATL</a>
     <a class="btn" href="{% url 'membership_plans' %}">Join The Association</a>
   </div>

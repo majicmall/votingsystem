@@ -1,4 +1,6 @@
 {% extends "ballot/base.html" %}
+{% load nomination_visibility %}
+
 {% load billboard_ads %}
 
 {% block title %}{{ category.name }} | ATL’s Hottest{% endblock %}
@@ -118,6 +120,8 @@
 }
 </style>
 
+{% public_nominee_submissions_enabled as show_nomination %}
+{% if show_nomination %}
 <section class="atl-nomination-invite" aria-label="Nominate someone">
   <p class="atl-invite-update">★ MORE NOMINEES ARE BEING ADDED! ★</p>
   <h2>Your Favorite ATL's Hottest Not Listed?</h2>
@@ -126,6 +130,7 @@
     ★ NOMINATE THEM HERE →
   </a>
 </section>
+{% endif %}
 {% endif %}
 
 <section class="card ballot-category-section">
@@ -195,12 +200,17 @@
           <p>{{ category.name }}</p>
         </div>
 
-        <a class="btn vote-card-btn" href="{% url 'nominee_signup' %}">Nominate Someone</a>
+        {% public_nominee_submissions_enabled as show_nomination %}
+{% if show_nomination %}
+<a class="btn vote-card-btn" href="{% url 'nominee_signup' %}">Nominate Someone</a>
+{% endif %}
       </article>
     {% endfor %}
 
     {% for item in placeholders %}
-      <article class="ballot-nominee-card nominee-card placeholder-card">
+      {% public_nominee_submissions_enabled as show_nomination %}
+{% if show_nomination %}
+<article class="ballot-nominee-card nominee-card placeholder-card">
         <div class="nominee-photo-frame placeholder-frame">
           <div class="photo-placeholder">ATL</div>
         </div>
@@ -212,14 +222,18 @@
 
         <a class="btn vote-card-btn" href="{% url 'nominee_signup' %}">Submit Nomination</a>
       </article>
+{% endif %}
     {% endfor %}
   </div>
 </section>
 
+{% public_nominee_submissions_enabled as show_nomination %}
+{% if show_nomination %}
 <div class="atl-nomination-reminder">
   <strong>Your Favorite ATL's Hottest Not Listed?</strong>
   <a href="{% url 'nominee_signup' %}">NOMINATE THEM HERE →</a>
 </div>
+{% endif %}
 
 <section class="ballot-bottom-actions">
   <div class="ballot-status-row">
